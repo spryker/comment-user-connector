@@ -58,9 +58,8 @@ class ValidateCommentAuthorTest extends Unit
      */
     protected const GLOSSARY_KEY_AUTHOR_INTERSECTED = 'comment.validation.error.comment_author_intersected';
 
-    /**
-     * @var \SprykerTest\Zed\CommentUserConnector\CommentUserConnectorBusinessTester
-     */
+    protected const string UUID_NOT_EXISTING = 'a1b2c3d4-0000-5000-8000-0000000000ff';
+
     protected CommentUserConnectorBusinessTester $tester;
 
     protected function setUp(): void
@@ -163,6 +162,63 @@ class ValidateCommentAuthorTest extends Unit
         );
     }
 
+    public function testReturnsErrorWhenProvidedUserIsNotAnAuthorOfCommentReferencedOnlyByUuid(): void
+    {
+        // Arrange
+        $authorUserTransfer = $this->tester->haveUser();
+        $otherUserTransfer = $this->tester->haveUser();
+        $commentRequestTransfer = $this->createCommentRequestReferencingCommentByUuidOnly(
+            $this->haveCommentOfUser($authorUserTransfer->getIdUserOrFail()),
+            $otherUserTransfer->getIdUserOrFail(),
+        );
+
+        // Act
+        $commentValidationResponseTransfer = $this->tester->getFacade()->validateCommentAuthor($commentRequestTransfer);
+
+        // Assert
+        $this->assertFalse($commentValidationResponseTransfer->getIsSuccessful());
+        $this->assertSame(
+            static::GLOSSARY_KEY_COMMENT_ACCESS_DENIED,
+            $commentValidationResponseTransfer->getMessages()->getIterator()->current()->getValue(),
+        );
+    }
+
+    public function testReturnsErrorWhenCommentReferencedOnlyByUuidDoesNotExist(): void
+    {
+        // Arrange
+        $userTransfer = $this->tester->haveUser();
+        $commentRequestTransfer = $this->createCommentRequestReferencingCommentByUuidOnly(
+            (new CommentTransfer())->setUuid(static::UUID_NOT_EXISTING),
+            $userTransfer->getIdUserOrFail(),
+        );
+
+        // Act
+        $commentValidationResponseTransfer = $this->tester->getFacade()->validateCommentAuthor($commentRequestTransfer);
+
+        // Assert
+        $this->assertFalse($commentValidationResponseTransfer->getIsSuccessful());
+        $this->assertSame(
+            static::GLOSSARY_KEY_COMMENT_ACCESS_DENIED,
+            $commentValidationResponseTransfer->getMessages()->getIterator()->current()->getValue(),
+        );
+    }
+
+    public function testReturnsNoErrorWhenProvidedUserIsAnAuthorOfCommentReferencedOnlyByUuid(): void
+    {
+        // Arrange
+        $authorUserTransfer = $this->tester->haveUser();
+        $commentRequestTransfer = $this->createCommentRequestReferencingCommentByUuidOnly(
+            $this->haveCommentOfUser($authorUserTransfer->getIdUserOrFail()),
+            $authorUserTransfer->getIdUserOrFail(),
+        );
+
+        // Act
+        $commentValidationResponseTransfer = $this->tester->getFacade()->validateCommentAuthor($commentRequestTransfer);
+
+        // Assert
+        $this->assertTrue($commentValidationResponseTransfer->getIsSuccessful());
+    }
+
     public function testReturnsErrorWhenCommentAuthorIntersected(): void
     {
         // Arrange
@@ -185,10 +241,6 @@ class ValidateCommentAuthorTest extends Unit
 
     /**
      * @dataProvider throwsNullValueExceptionWhenRequiredPropertyIsNotSetDataProvider
-     *
-     * @param \Generated\Shared\Transfer\CommentRequestTransfer $commentRequestTransfer
-     *
-     * @return void
      */
     public function testThrowsNullValueExceptionWhenRequiredPropertyIsNotSet(CommentRequestTransfer $commentRequestTransfer): void
     {
@@ -197,6 +249,26 @@ class ValidateCommentAuthorTest extends Unit
 
         // Act
         $this->tester->getFacade()->validateCommentAuthor($commentRequestTransfer);
+    }
+
+    protected function haveCommentOfUser(int $idUser): CommentTransfer
+    {
+        $commentThreadResponseTransfer = $this->tester->haveComment([
+            CommentRequestTransfer::COMMENT => (new CommentBuilder([CommentTransfer::FK_USER => $idUser]))->build()->toArray(),
+        ]);
+
+        return $commentThreadResponseTransfer->getCommentThreadOrFail()->getComments()->getIterator()->current();
+    }
+
+    protected function createCommentRequestReferencingCommentByUuidOnly(CommentTransfer $storedCommentTransfer, int $idUser): CommentRequestTransfer
+    {
+        return (new CommentRequestBuilder())
+            ->withComment([
+                CommentTransfer::UUID => $storedCommentTransfer->getUuidOrFail(),
+                CommentTransfer::FK_USER => $idUser,
+                CommentTransfer::ID_COMMENT => null,
+            ])
+            ->build();
     }
 
     /**

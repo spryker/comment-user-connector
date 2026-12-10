@@ -10,4 +10,6 @@ namespace Spryker\Zed\CommentUserConnector\Persistence;
 interface CommentUserConnectorRepositoryInterface
 {
     public function isUserCommentAuthor(int $idUser, int $idComment): bool;
+
+    public function isUserCommentAuthorByUuid(int $idUser, string $uuid): bool;
 }

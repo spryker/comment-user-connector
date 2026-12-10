@@ -22,4 +22,16 @@ class CommentUserConnectorRepository extends AbstractRepository implements Comme
             ->filterByFkUser($idUser)
             ->exists();
     }
+
+    /**
+     * @module Comment
+     */
+    public function isUserCommentAuthorByUuid(int $idUser, string $uuid): bool
+    {
+        return $this->getFactory()
+            ->getCommentQuery()
+            ->filterByUuid($uuid)
+            ->filterByFkUser($idUser)
+            ->exists();
+    }
 }

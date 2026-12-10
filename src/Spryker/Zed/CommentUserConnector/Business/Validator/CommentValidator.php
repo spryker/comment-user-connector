@@ -30,14 +30,8 @@ class CommentValidator implements CommentValidatorInterface
      */
     protected const GLOSSARY_KEY_AUTHOR_INTERSECTED = 'comment.validation.error.comment_author_intersected';
 
-    /**
-     * @var \Spryker\Zed\CommentUserConnector\Business\Reader\UserReaderInterface
-     */
     protected UserReaderInterface $userReader;
 
-    /**
-     * @var \Spryker\Zed\CommentUserConnector\Persistence\CommentUserConnectorRepositoryInterface
-     */
     protected CommentUserConnectorRepositoryInterface $commentUserConnectorRepository;
 
     public function __construct(
@@ -73,7 +67,18 @@ class CommentValidator implements CommentValidatorInterface
             );
         }
 
+        if ($this->isCommentOfAnotherAuthor($idUser, $commentRequestTransfer->getCommentOrFail()->getUuid())) {
+            return $commentValidationResponseTransfer->addMessage(
+                $this->createMessageTransfer(static::GLOSSARY_KEY_COMMENT_ACCESS_DENIED),
+            );
+        }
+
         return $commentValidationResponseTransfer->setIsSuccessful(true);
+    }
+
+    protected function isCommentOfAnotherAuthor(int $idUser, ?string $uuid): bool
+    {
+        return $uuid && !$this->commentUserConnectorRepository->isUserCommentAuthorByUuid($idUser, $uuid);
     }
 
     protected function isCommentAuthorIntersected(CommentRequestTransfer $commentRequestTransfer): bool

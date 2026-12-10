@@ -6,6 +6,7 @@
         <property name="user" type="User"/>
         <property name="customer" type="Customer"/>
         <property name="idComment" type="int"/>
+        <property name="uuid" type="string"/>
     </transfer>
 
     <transfer name="User">
